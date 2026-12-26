@@ -188,7 +188,7 @@ where
 
     /// Returns `true` if the map contains no entries.
     pub fn is_empty(&self) -> bool {
-        self.children().next().is_some()
+        self.children().next().is_none()
     }
 
     // TODO: retain, drain, sort_keys, sort_unstable_keys, sort_by, sort_unstable_by,
@@ -386,6 +386,19 @@ mod tests {
         let document_element = xot.document_element(root.unwrap()).unwrap();
         let attributes = xot.attributes(document_element);
         assert_eq!(attributes.get(a), Some(&"A".to_string()));
+    }
+
+    #[test]
+    fn test_mutable_is_empty() {
+        let mut xot = Xot::new();
+        let root = xot.parse(r#"<doc a="A"></doc>"#).unwrap();
+        let a = xot.add_name("a");
+        let document_element = xot.document_element(root).unwrap();
+        let mut attributes = xot.attributes_mut(document_element);
+        assert!(!attributes.is_empty());
+        attributes.remove(a);
+        assert!(attributes.is_empty());
+        assert!(xot.namespaces_mut(document_element).is_empty());
     }
 
     #[test]
