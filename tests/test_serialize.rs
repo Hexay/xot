@@ -1,6 +1,27 @@
 use xot::Xot;
 
 #[test]
+fn test_write_error() {
+    struct Full;
+
+    impl std::io::Write for Full {
+        fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+            Err(std::io::ErrorKind::StorageFull.into())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    let mut xot = Xot::new();
+    let doc = xot.parse(r#"<doc/>"#).unwrap();
+    assert!(matches!(xot.write(doc, &mut Full), Err(xot::Error::Io(_))));
+    let html = xot.html5().write(doc, &mut Full);
+    assert!(matches!(html, Err(xot::Error::Io(_))));
+}
+
+#[test]
 fn test_serialize_node() {
     let mut xot = Xot::new();
     let doc = xot
