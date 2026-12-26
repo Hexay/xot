@@ -948,9 +948,7 @@ impl Xot {
         // text nodes. Prefer to consolidate with the previous node.
         let consolidated = if let Some(prev_node) = prev_node {
             if let Value::Text(prev) = self.value_mut(prev_node) {
-                let mut s = prev.get().to_string();
-                s.push_str(&added_text);
-                prev.set(s);
+                prev.get_mut().push_str(&added_text);
                 // remove the text node we wanted to insert as it's now consolidated
                 // we can always remove text nodes safely.
                 self.remove_dangerously(node);
@@ -1007,9 +1005,7 @@ impl Xot {
         let to_add = next_text.unwrap().get().to_string();
 
         let prev_text_mut = self.text_mut(prev_node).unwrap();
-        let mut s = prev_text_mut.get().to_string();
-        s.push_str(&to_add);
-        prev_text_mut.set(s);
+        prev_text_mut.get_mut().push_str(&to_add);
         // this is guaranteed to be a text node
         self.remove_dangerously(next_node);
         true
