@@ -90,6 +90,9 @@ impl Xot {
     /// ```
     pub fn append(&mut self, parent: Node, child: Node) -> Result<(), Error> {
         self.add_structure_check(Some(parent), child)?;
+        if self.last_child(parent) == Some(child) {
+            return Ok(());
+        }
         self.remove_consolidate_text_nodes(self.previous_sibling(child), self.next_sibling(child));
         if self.add_consolidate_text_nodes(child, self.last_child(parent), None) {
             return Ok(());
@@ -374,10 +377,17 @@ impl Xot {
     /// ```
     pub fn insert_after(&mut self, reference_node: Node, new_sibling: Node) -> Result<(), Error> {
         self.add_structure_check(self.parent(reference_node), new_sibling)?;
-        self.remove_consolidate_text_nodes(
-            self.previous_sibling(new_sibling),
-            self.next_sibling(new_sibling),
-        );
+        let previous = self.previous_sibling(new_sibling);
+        let next = self.next_sibling(new_sibling);
+        if previous == Some(reference_node) {
+            return Ok(());
+        }
+        let consolidated = self.remove_consolidate_text_nodes(previous, next);
+        let reference_node = match previous {
+            // the reference node was merged into this one
+            Some(previous) if consolidated && next == Some(reference_node) => previous,
+            _ => reference_node,
+        };
         if self.add_consolidate_text_nodes(
             new_sibling,
             Some(reference_node),
@@ -394,6 +404,9 @@ impl Xot {
     /// Insert a new sibling before a reference node.
     pub fn insert_before(&mut self, reference_node: Node, new_sibling: Node) -> Result<(), Error> {
         self.add_structure_check(self.parent(reference_node), new_sibling)?;
+        if self.next_sibling(new_sibling) == Some(reference_node) {
+            return Ok(());
+        }
         self.remove_consolidate_text_nodes(
             self.previous_sibling(new_sibling),
             self.next_sibling(new_sibling),

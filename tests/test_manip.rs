@@ -1010,3 +1010,48 @@ fn test_prepend_text_with_attributes() -> Result<(), Error> {
     assert_eq!(xot.children(document_element).count(), 1);
     Ok(())
 }
+
+#[test]
+fn test_put_node_where_it_is() {
+    for (xml, last) in [
+        (r#"<a><b/>text</a>"#, "text"),
+        (r#"<a>text<b/></a>"#, "<b/>"),
+    ] {
+        let mut xot = Xot::new();
+        let doc = xot.parse(xml).unwrap();
+        let a = xot.document_element(doc).unwrap();
+        let first = xot.first_child(a).unwrap();
+        let second = xot.last_child(a).unwrap();
+        assert_eq!(xot.to_string(second).unwrap(), last);
+
+        xot.append(a, second).unwrap();
+        assert_eq!(xot.to_string(doc).unwrap(), xml);
+        xot.insert_after(first, second).unwrap();
+        assert_eq!(xot.to_string(doc).unwrap(), xml);
+        xot.insert_before(second, first).unwrap();
+        assert_eq!(xot.to_string(doc).unwrap(), xml);
+    }
+}
+
+#[test]
+fn test_insert_element_beside_consolidated_text() {
+    let parse = || {
+        let mut xot = Xot::new();
+        let doc = xot.parse(r#"<a>x<b/>y</a>"#).unwrap();
+        let a = xot.document_element(doc).unwrap();
+        let children = xot.children(a).collect::<Vec<_>>();
+        (xot, doc, children)
+    };
+
+    let (mut xot, doc, children) = parse();
+    xot.insert_before(children[2], children[1]).unwrap();
+    assert_eq!(xot.to_string(doc).unwrap(), r#"<a>x<b/>y</a>"#);
+
+    let (mut xot, doc, children) = parse();
+    xot.insert_after(children[2], children[1]).unwrap();
+    assert_eq!(xot.to_string(doc).unwrap(), r#"<a>xy<b/></a>"#);
+
+    let (mut xot, doc, children) = parse();
+    xot.insert_before(children[0], children[1]).unwrap();
+    assert_eq!(xot.to_string(doc).unwrap(), r#"<a><b/>xy</a>"#);
+}
